@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Techniki Obliczeniowe | Fiszki + Test</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --accent: #0ea5e9;
+      --accent2: #16a34a;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 940px; margin: 0 auto; padding: 20px; }
+    header { text-align: center; margin-bottom: 24px; padding-top: 8px; }
+    header h1 { font-size: 1.7rem; margin-bottom: 4px; color: #0369a1; }
+    header p { color: var(--muted); font-size: 0.95rem; }
+
+    .menu {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 750px) { .menu { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 480px) { .menu { grid-template-columns: 1fr; } }
+    .menu-btn {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .menu-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.12);
+    }
+    .menu-btn.active { border-color: var(--accent); background: #e0f2fe; }
+    .menu-btn h2 { font-size: 1.05rem; margin-bottom: 4px; }
+    .menu-btn p { color: var(--muted); font-size: 0.8rem; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .btn {
+      background: #e2e8f0; color: var(--text); border: none;
+      padding: 10px 16px; border-radius: 10px; cursor: pointer;
+      font-size: 0.92rem; transition: all 0.15s;
+    }
+    .btn:hover { background: #cbd5e1; }
+    .btn.primary { background: var(--accent); color: white; font-weight: 600; }
+    .btn.primary:hover { background: #0284c7; }
+    .btn.success { background: var(--accent2); color: white; font-weight: 600; }
+    .btn.success:hover { background: #15803d; }
+    .btn.danger { background: var(--danger); color: white; }
+    .btn.danger:hover { background: #b91c1c; }
+    .btn.outline { background: transparent; border: 2px solid var(--border); }
+
+    /* FISZKI */
+    .flash-controls {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 16px;
+    }
+    .progress-bar {
+      height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin-bottom: 6px;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.3s;
+    }
+    .stats { text-align: center; color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+    .stats strong { color: var(--text); }
+
+    .card-wrapper {
+      position: relative;
+      max-width: 520px;
+      margin: 0 auto 20px;
+      height: 310px;
+    }
+    .swipe-hint {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      font-size: 0.8rem; color: var(--muted); opacity: 0.6;
+      pointer-events: none; z-index: 0;
+    }
+    .swipe-hint.left { left: -10px; }
+    .swipe-hint.right { right: -10px; }
+    .card-container {
+      perspective: 1000px;
+      width: 100%; height: 100%;
+      position: relative; z-index: 1;
+    }
+    .flashcard {
+      width: 100%; height: 100%; position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.35s ease;
+      cursor: grab;
+      user-select: none;
+      touch-action: pan-y;
+    }
+    .flashcard.dragging { transition: none; cursor: grabbing; }
+    .flashcard.flipped { transform: rotateY(180deg); }
+    .flashcard.fly-right {
+      transition: transform 0.4s ease, opacity 0.4s ease;
+      transform: translateX(120%) rotate(15deg); opacity: 0;
+    }
+    .flashcard.fly-left {
+      transition: transform 0.4s ease, opacity 0.4s ease;
+      transform: translateX(-120%) rotate(-15deg); opacity: 0;
+    }
+    .card-face {
+      position: absolute; width: 100%; height: 100%;
+      backface-visibility: hidden; border-radius: 16px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      padding: 24px; text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    .card-front { background: var(--card); border: 2px solid var(--border); }
+    .card-back {
+      background: #e0f2fe; border: 2px solid var(--accent); transform: rotateY(180deg);
+    }
+    .card-overlay {
+      position: absolute; inset: 0; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; font-weight: 700; opacity: 0;
+      transition: opacity 0.15s; pointer-events: none; z-index: 5;
+    }
+    .card-overlay.green { background: rgba(22, 163, 74, 0.25); color: #16a34a; }
+    .card-overlay.red { background: rgba(220, 38, 38, 0.25); color: #dc2626; }
+    .card-label {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--muted); margin-bottom: 10px;
+    }
+    .card-content { font-size: 1.12rem; font-weight: 500; line-height: 1.45; }
+
+    .nav-buttons {
+      display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+    .status-info { text-align: center; font-size: 0.9rem; color: var(--muted); min-height: 24px; }
+    .swipe-tip {
+      text-align: center; font-size: 0.82rem; color: var(--muted); margin-top: 8px;
+    }
+
+    /* TEST */
+    .quiz-question {
+      background: var(--card); border: 2px solid var(--border); border-radius: 14px;
+      padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .quiz-question h3 { font-size: 1.15rem; margin-bottom: 18px; line-height: 1.4; }
+    .quiz-options { display: flex; flex-direction: column; gap: 10px; }
+    .quiz-option {
+      background: #f8fafc; border: 2px solid var(--border); border-radius: 10px;
+      padding: 14px 16px; cursor: pointer; transition: all 0.15s; text-align: left; font-size: 0.98rem;
+    }
+    .quiz-option:hover { border-color: var(--accent); background: #f0f9ff; }
+    .quiz-option.selected { border-color: var(--accent); background: #e0f2fe; }
+    .quiz-option.correct { border-color: var(--accent2); background: #dcfce7; }
+    .quiz-option.wrong { border-color: var(--danger); background: #fee2e2; }
+    .quiz-feedback {
+      text-align: center; font-size: 1.1rem; font-weight: 600; min-height: 28px; margin: 12px 0;
+    }
+    .quiz-feedback.correct { color: var(--accent2); }
+    .quiz-feedback.wrong { color: var(--danger); }
+    .quiz-score { text-align: center; margin-bottom: 16px; font-size: 1.05rem; }
+    .quiz-score span { font-weight: 700; color: var(--accent); }
+
+    /* INFO */
+    .info-section { margin-bottom: 32px; }
+    .info-section h2 {
+      font-size: 1.3rem; color: #0369a1; margin-bottom: 14px;
+      padding-bottom: 6px; border-bottom: 2px solid #bae6fd;
+    }
+    .info-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .info-card h3 { font-size: 1.05rem; margin-bottom: 8px; color: #0c4a6e; }
+    .info-card ul { padding-left: 20px; }
+    .info-card li { margin-bottom: 5px; font-size: 0.95rem; }
+    .info-card code {
+      background: #e0f2fe; padding: 1px 6px; border-radius: 4px; font-size: 0.9rem;
+    }
+    .tag {
+      display: inline-block; background: #e0f2fe; color: #0369a1;
+      font-size: 0.75rem; padding: 2px 8px; border-radius: 99px; margin-bottom: 8px;
+    }
+    .formula-box {
+      background: #f0f9ff; border-left: 4px solid var(--accent);
+      padding: 10px 14px; margin: 10px 0; border-radius: 0 8px 8px 0;
+      font-family: monospace; font-size: 0.95rem;
+    }
+    .svg-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; margin: 12px 0; text-align: center;
+    }
+    .svg-box svg { max-width: 100%; height: auto; }
+
+    /* ĆWICZENIA NOTACJA */
+    .practice-card {
+      background: var(--card); border: 2px solid var(--border); border-radius: 14px;
+      padding: 22px; margin-bottom: 16px; text-align: center;
+    }
+    .practice-card .number {
+      font-size: 1.6rem; font-weight: 700; margin: 12px 0; letter-spacing: 1px;
+    }
+    .practice-input {
+      display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px 0;
+    }
+    .practice-input input {
+      background: #f8fafc; border: 2px solid var(--border); border-radius: 10px;
+      padding: 10px 14px; font-size: 1.1rem; width: 160px; text-align: center;
+    }
+    .practice-input input:focus { outline: none; border-color: var(--accent); }
+    .practice-feedback {
+      min-height: 28px; font-weight: 600; font-size: 1.05rem; margin-top: 8px;
+    }
+    .practice-feedback.ok { color: var(--accent2); }
+    .practice-feedback.bad { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Techniki Obliczeniowe</h1>
+      <p>MATLAB • Fiszki • Test • Ściąga • Ćwiczenia (W1–W7)</p>
+    </header>
+
+    <div class="menu">
+      <div class="menu-btn active" onclick="showSection('fiszki')" id="btn-fiszki">
+        <h2>📚 Fiszki</h2>
+        <p>Przesuwaj karty</p>
+      </div>
+      <div class="menu-btn" onclick="showSection('test')" id="btn-test">
+        <h2>📝 Test</h2>
+        <p>A / B / C / D</p>
+      </div>
+      <div class="menu-btn" onclick="showSection('info')" id="btn-info">
+        <h2>📌 Najważniejsze</h2>
+        <p>Szczegółowa ściąga</p>
+      </div>
+      <div class="menu-btn" onclick="showSection('practice')" id="btn-practice">
+        <h2>🔢 Notacja</h2>
+        <p>Ćwiczenia</p>
+      </div>
+    </div>
+
+    <!-- ========== FISZKI ========== -->
+    <div id="section-fiszki" class="section active">
+      <div class="flash-controls">
+        <button class="btn" onclick="shuffleCards()">Losuj kolejność</button>
+        <button class="btn" onclick="resetProgress()">Reset postępu</button>
+        <button class="btn outline" onclick="toggleOnlyUnknown()" id="btnOnlyUnknown">Pokaż tylko nieznane</button>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="stats" id="stats">0 / 0</div>
+
+      <div class="card-wrapper">
+        <div class="swipe-hint left">← Nie umiem</div>
+        <div class="swipe-hint right">Umiem →</div>
+        <div class="card-container">
+          <div class="flashcard" id="flashcard">
+            <div class="card-overlay green" id="overlayGreen">UMIEM</div>
+            <div class="card-overlay red" id="overlayRed">NIE UMIEM</div>
+            <div class="card-face card-front">
+              <div class="card-label">Pytanie</div>
+              <div class="card-content" id="cardQuestion">Ładowanie...</div>
+            </div>
+            <div class="card-face card-back">
+              <div class="card-label">Odpowiedź</div>
+              <div class="card-content" id="cardAnswer"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn" onclick="prevCard()">← Poprzednia</button>
+        <button class="btn danger" onclick="markUnknown()">Nie umiem</button>
+        <button class="btn success" onclick="markKnown()">Umiem ✓</button>
+        <button class="btn" onclick="nextCard()">Następna →</button>
+      </div>
+      <div class="status-info" id="statusInfo"></div>
+      <div class="swipe-tip">💡 Przesuń kartę w prawo = Umiem (zielony) • w lewo = Nie umiem (czerwony)<br>Kliknij kartę = odwróć • Enter = odwróć • ← → = nawigacja</div>
+    </div>
+
+    <!-- ========== TEST ========== -->
+    <div id="section-test" class="section">
+      <div class="quiz-score">
+        Wynik: <span id="quizScore">0</span> / <span id="quizTotal">0</span>
+        &nbsp;•&nbsp; Pytanie <span id="quizNum">1</span>
+      </div>
+      <div class="quiz-question">
+        <h3 id="quizQuestionText">Ładowanie...</h3>
+        <div class="quiz-options" id="quizOptions"></div>
+      </div>
+      <div class="quiz-feedback" id="quizFeedback"></div>
+      <div class="nav-buttons">
+        <button class="btn primary" id="btnCheckQuiz" onclick="checkQuizAnswer()">Sprawdź</button>
+        <button class="btn" id="btnNextQuiz" onclick="nextQuizQuestion()" style="display:none;">Następne →</button>
+        <button class="btn outline" onclick="restartQuiz()">Od nowa</button>
+      </div>
+    </div>
+
+    <!-- ========== ĆWICZENIA NOTACJA ========== -->
+    <div id="section-practice" class="section">
+      <div class="practice-card">
+        <h3 style="margin-bottom:8px;">Notacja naukowa / inżynierska</h3>
+        <p style="color:var(--muted);font-size:0.9rem;">Zapisz podaną liczbę w notacji naukowej (np. 2.5e6)</p>
+        <div class="number" id="practiceNumber">—</div>
+        <div class="practice-input">
+          <input type="text" id="practiceAnswer" placeholder="np. 3.2e-4" autocomplete="off">
+          <button class="btn primary" onclick="checkPractice()">Sprawdź</button>
+          <button class="btn" onclick="newPractice()">Następne</button>
+        </div>
+        <div class="practice-feedback" id="practiceFeedback"></div>
+        <div style="margin-top:14px;font-size:0.85rem;color:var(--muted);">
+          Punkty: <strong id="practiceScore">0</strong> &nbsp;|&nbsp; Seria: <strong id="practiceStreak">0</strong>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3>Jak to działa?</h3>
+        <ul>
+          <li><strong>Notacja naukowa:</strong> jedna cyfra przed przecinkiem × 10<sup>n</sup> → zapis <code>aeb</code> np. <code>3.14e5</code></li>
+          <li><strong>Notacja inżynierska:</strong> wykładnik podzielny przez 3 (odpowiada przedrostkom: k, M, m, μ…)</li>
+          <li>Przykłady: <code>2500000 → 2.5e6</code> &nbsp; <code>0.00032 → 3.2e-4</code> &nbsp; <code>47e-9 → 4.7e-8</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ========== NAJWAŻNIEJSZE ========== -->
+    <div id="section-info" class="section">
+
+      <div class="info-section">
+        <h2>W1 – Wprowadzenie do MATLAB</h2>
+        <div class="info-card">
+          <span class="tag">Podstawy</span>
+          <h3>Co to jest MATLAB?</h3>
+          <ul>
+            <li><strong>MATLAB</strong> = <em>Matrix Laboratory</em> – środowisko obliczeniowe oparte na macierzach</li>
+            <li>Każda zmienna jest macierzą (nawet pojedyncza liczba = macierz 1×1)</li>
+            <li>Producent: <strong>The MathWorks, Inc.</strong> (USA), pierwsza sprzedaż 1985</li>
+            <li>Aktualizacje 2 razy w roku: oznaczenia typu <code>2025a</code>, <code>2025b</code>, <code>2026a</code>…</li>
+            <li>Licencja uczelniana: <code>https://we.umg.edu.pl/MATLAB</code></li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>Zastosowania środowiska obliczeniowego</h3>
+          <ul>
+            <li>Operacje na liczbach i macierzach</li>
+            <li>Wizualizacja i analiza wyników pomiarów</li>
+            <li>Tworzenie prototypów algorytmów</li>
+            <li><strong>Nie jest</strong> najlepszy do: sterowania sprzętem w czasie rzeczywistym, aplikacji konsolowych</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>Alternatywy (darmowe)</h3>
+          <ul>
+            <li><strong>GNU Octave</strong> – najbardziej kompatybilny z MATLAB</li>
+            <li><strong>Python + NumPy / SciPy / Matplotlib</strong></li>
+            <li>Julia, SciLab, Jupyter</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>Simulink</h3>
+          <ul>
+            <li>Środowisko blokowe do modelowania i symulacji układów dynamicznych</li>
+            <li>Dodatek do MATLAB (nie trzeba instalować wszystkiego na start)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <h2>W2 – Podstawowe operacje arytmetyczne</h2>
+        <div class="info-card">
+          <h3>Script vs LiveScript</h3>
+          <ul>
+            <li><strong>Script (.m)</strong> – zwykły plik tekstowy, wyniki pojawiają się w Command Window</li>
+            <li><strong>LiveScript (.mlx)</strong> – wyniki obok kodu, bogate formatowanie (jak notebook)</li>
+            <li>Od R2025a LiveScript może też być w formacie .m</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>Składnia – najważniejsze zasady</h3>
+          <ul>
+            <li><code>;</code> – ukrywa wynik (nie wypisuje w Command Window)</li>
+            <li><code>,</code> – pozwala napisać kilka komend w jednej linii</li>
+            <li>Kod ma być <strong>czytelny</strong> – białe znaki są w większości ignorowane</li>
+            <li>Komentarz jednoliniowy: <code>% tekst</code></li>
+            <li>Komentarz wieloliniowy: <code>%{ ... %}</code></li>
+            <li>Sekcje kodu: <code>%% Tytuł sekcji</code> (uruchamianie: Ctrl+Enter)</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>Notacja naukowa / wykładnicza</h3>
+          <div class="formula-box">1e3 = 1000 &nbsp;&nbsp; 2.5e-4 = 0.00025 &nbsp;&nbsp; 3.14e0 = 3.14</div>
+          <ul>
+            <li>Przedrostki: μ = 1e-6, m = 1e-3, k = 1e3, M = 1e6, G = 1e9</li>
+            <li>Przykład przeliczenia: ρ = 1.68 μΩ·cm = 1.68 × 1e-6 × 1e-2 = <strong>1.68e-8 Ω·m</strong></li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>Operatory arytmetyczne</h3>
+          <ul>
+            <li>Zwykłe (macierzowe): <code>+ - * / \ ^ '</code></li>
+            <li>Elementowe: <code>.* ./ .\ .^ .'</code></li>
+            <li>Domyślny typ: <strong>double</strong> (8 bajtów)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <h2>W3 – Macierze: tworzenie i indeksowanie</h2>
+        <div class="info-card">
+          <h3>Nazewnictwo tablic</h3>
+          <ul>
+            <li><strong>Scalar</strong> – 1×1</li>
+            <li><strong>Vector</strong> – 1×N (wierszowy) lub N×1 (kolumnowy)</li>
+            <li><strong>Matrix</strong> – M×N</li>
+            <li>Skalar jest jednocześnie wektorem i macierzą</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>Tworzenie wektorów i macierzy</h3>
+          <div class="formula-box">
+            A = 0:5 &nbsp;&nbsp;→&nbsp; 0 1 2 3 4 5<br>
+            A = 0:0.5:2 &nbsp;→&nbsp; 0 0.5 1 1.5 2<br>
+            A = linspace(0, 10, 5) &nbsp;→&nbsp; 0 2.5 5 7.5 10<br>
+            zeros(3,4) &nbsp; ones(2) &nbsp; eye(3) &nbsp; rand(5) &nbsp; randn(5)
+          </div>
+        </div>
+        <div class="info-card">
+          <h3>Indeksowanie (zaczyna się od 1!)</h3>
+          <ul>
+            <li><code>A(3)</code> – trzeci element</li>
+            <li><code>A(2,4)</code> – wiersz 2, kolumna 4</li>
+            <li><code>A(1:5)</code> – elementy od 1 do 5</li>
+            <li><code>A(end)</code> – ostatni element</li>
+            <li><code>A([1 3 5])</code> – wybrane indeksy</li>
+            <li><code>A(A > 50)</code> – indeksowanie logiczne</li>
+            <li><code>A(3) = []</code> – usunięcie elementu</li>
+          </ul>
+        </div>
+        <div class="svg-box">
+          <svg viewBox="0 0 320 120" width="320" height="120">
+            <text x="10" y="18" font-size="12" fill="#64748b">Indeksowanie wektora A = [10 20 30 40 50]</text>
+            <rect x="20" y="40" width="50" height="40" fill="#e0f2fe" stroke="#0ea5e9" rx="4"/>
+            <rect x="75" y="40" width="50" height="40" fill="#e0f2fe" stroke="#0ea5e9" rx="4"/>
+            <rect x="130" y="40" width="50" height="40" fill="#bae6fd" stroke="#0284c7" rx="4"/>
+            <rect x="185" y="40" width="50" height="40" fill="#e0f2fe" stroke="#0ea5e9" rx="4"/>
+            <rect x="240" y="40" width="50" height="40" fill="#e0f2fe" stroke="#0ea5e9" rx="4"/>
+            <text x="35" y="65" font-size="14" font-weight="600">10</text>
+            <text x="90" y="65" font-size="14" font-weight="600">20</text>
+            <text x="145" y="65" font-size="14" font-weight="600">30</text>
+            <text x="200" y="65" font-size="14" font-weight="600">40</text>
+            <text x="255" y="65" font-size="14" font-weight="600">50</text>
+            <text x="38" y="95" font-size="11" fill="#64748b">A(1)</text>
+            <text x="93" y="95" font-size="11" fill="#64748b">A(2)</text>
+            <text x="148" y="95" font-size="11" fill="#0284c7" font-weight="600">A(3)</text>
+            <text x="203" y="95" font-size="11" fill="#64748b">A(4)</text>
+            <text x="258" y="95" font-size="11" fill="#64748b">A(5)</text>
+          </svg>
+          <div style="font-size:0.85rem;color:var(--muted);margin-top:4px;">A(3) zwraca wartość 30</div>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <h2>W4 – Operacje na macierzach</h2>
+        <div class="info-card">
+          <h3>Mnożenie macierzowe vs elementowe</h3>
+          <ul>
+            <li><code>*</code> – klasyczne mnożenie macierzy (wiersz × kolumna)</li>
+            <li><code>.*</code> – mnożenie odpowiadających sobie elementów</li>
+            <li>Analogicznie: <code>/ \ ^</code> vs <code>./ .\ .^</code></li>
+          </ul>
+          <div class="svg-box">
+            <svg viewBox="0 0 380 100" width="380" height="100">
+              <text x="0" y="16" font-size="12" fill="#64748b">Mnożenie elementowe (.*)</text>
+              <text x="10" y="50" font-size="14">[1 2; 3 4] .* [10 20; 30 40] = [10 40; 90 160]</text>
+              <text x="0" y="80" font-size="12" fill="#64748b">Każdy element mnożony osobno</text>
+            </svg>
+          </div>
+        </div>
+        <div class="info-card">
+          <h3>Transponowanie</h3>
+          <ul>
+            <li><code>A'</code> – transponowanie ze sprzężeniem (ważne przy liczbach zespolonych)</li>
+            <li><code>A.'</code> – zwykłe przestawienie wierszy i kolumn</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>Przydatne funkcje tworzące macierze</h3>
+          <ul>
+            <li><code>zeros(m,n)</code> – macierz zer</li>
+            <li><code>ones(m,n)</code> – macierz jedynek</li>
+            <li><code>eye(n)</code> – macierz jednostkowa</li>
+            <li><code>rand(m,n)</code> – losowe z [0,1]</li>
+            <li><code>randn(m,n)</code> – rozkład normalny</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <h2>W5 – Wizualizacja danych</h2>
+        <div class="info-card">
+          <h3>Podstawowe funkcje rysowania</h3>
+          <ul>
+            <li><code>plot(x, y)</code> – wykres liniowy</li>
+            <li><code>scatter(x, y)</code> – punkty</li>
+            <li><code>bar(y)</code> – słupkowy</li>
+            <li><code>histogram(data)</code> – histogram</li>
+            <li><code>xlabel</code>, <code>ylabel</code>, <code>title</code>, <code>legend</code></li>
+            <li><code>hold on</code> / <code>hold off</code> – nakładanie wykresów</li>
+            <li><code>subplot(m,n,p)</code> – siatka wykresów</li>
+            <li><code>figure</code> – nowe okno</li>
+          </ul>
+        </div>
+        <div class="svg-box">
+          <svg viewBox="0 0 300 140" width="300" height="140">
+            <!-- osie -->
+            <line x1="40" y1="110" x2="280" y2="110" stroke="#94a3b8" stroke-width="1.5"/>
+            <line x1="40" y1="110" x2="40" y2="20" stroke="#94a3b8" stroke-width="1.5"/>
+            <!-- wykres -->
+            <polyline fill="none" stroke="#0ea5e9" stroke-width="2.5"
+              points="40,100 80,80 120,90 160,50 200,60 240,30 280,40"/>
+            <text x="130" y="15" font-size="12" fill="#0369a1" font-weight="600">plot(x, y)</text>
+            <text x="145" y="130" font-size="11" fill="#64748b">x</text>
+            <text x="15" y="65" font-size="11" fill="#64748b">y</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <h2>W6 – Operatory logiczne, warunki, pętle</h2>
+        <div class="info-card">
+          <h3>Operatory</h3>
+          <ul>
+            <li>Porównania: <code>&gt; &gt;= &lt; &lt;= == ~=</code></li>
+            <li>Logiczne skalarne (short-circuit): <code>&amp;&amp;</code> <code>||</code></li>
+            <li>Logiczne elementowe: <code>&amp;</code> <code>|</code> <code>~</code></li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>Instrukcja warunkowa</h3>
+          <div class="formula-box">
+            if warunek<br>
+            &nbsp;&nbsp;% kod<br>
+            elseif inny_warunek<br>
+            &nbsp;&nbsp;% kod<br>
+            else<br>
+            &nbsp;&nbsp;% kod<br>
+            end
+          </div>
+        </div>
+        <div class="info-card">
+          <h3>Pętle</h3>
+          <div class="formula-box">
+            for i = 1:10<br>
+            &nbsp;&nbsp;% kod<br>
+            end<br><br>
+            while warunek<br>
+            &nbsp;&nbsp;% kod<br>
+            end
+          </div>
+          <ul>
+            <li><code>break</code> – wychodzi z pętli</li>
+            <li><code>continue</code> – przechodzi do następnej iteracji</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <h2>W7 – Debugowanie</h2>
+        <div class="info-card">
+          <h3>Podstawowe pojęcia</h3>
+          <ul>
+            <li><strong>Debugowanie</strong> – proces znajdowania i usuwania błędów (bugów)</li>
+            <li><strong>Debugger</strong> – narzędzie pozwalające zatrzymać kod w trakcie działania i podejrzeć zmienne</li>
+            <li>MATLAB ma wbudowany debugger</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>Narzędzia debuggera</h3>
+          <ul>
+            <li><strong>Breakpoint</strong> – czerwona kropka, zatrzymuje wykonanie na danej linii</li>
+            <li><strong>Warunkowy breakpoint</strong> – zatrzymuje tylko gdy warunek jest spełniony</li>
+            <li><code>CTRL + C</code> – natychmiastowe przerwanie programu</li>
+            <li>Przyciski: <strong>Step</strong>, <strong>Step In</strong>, <strong>Step Out</strong>, <strong>Continue</strong>, <strong>Run to here</strong></li>
+            <li>Wartości zmiennych widać w <strong>Workspace</strong> i można je wypisać w Command Window</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // ==================== ROZSZERZONE FISZKI ====================
+    const allCards = [
+      // W1
+      { q: "Co oznacza skrót MATLAB?", a: "Matrix Laboratory – laboratorium na macierzach." },
+      { q: "Jaka jest podstawowa cecha zmiennych w MATLAB?", a: "Każda zmienna jest macierzą (nawet skalar to macierz 1×1)." },
+      { q: "Kto produkuje MATLAB i od kiedy jest sprzedawany?", a: "The MathWorks, Inc. – pierwsza sprzedaż w 1985 roku." },
+      { q: "Jak często aktualizowany jest MATLAB i jak oznacza się wersje?", a: "2 razy do roku. Oznaczenia: rok + litera, np. 2025a, 2025b, 2026a." },
+      { q: "Podaj przynajmniej 3 darmowe alternatywy MATLABa.", a: "GNU Octave, Python (NumPy/SciPy), Julia, SciLab, Jupyter." },
+      { q: "Do jakich zastosowań MATLAB jest szczególnie dobry?", a: "Przetwarzanie danych z pomiarów, rysowanie wykresów, analiza wyników, prototypowanie algorytmów." },
+      { q: "Do czego MATLAB raczej się nie nadaje?", a: "Sterowanie sprzętem w czasie rzeczywistym oraz typowe aplikacje konsolowe." },
+      { q: "Co to jest Simulink?", a: "Środowisko blokowe (dodatek do MATLAB) do modelowania i symulacji układów dynamicznych." },
+      { q: "Gdzie znaleźć licencję uczelnianą MATLAB na UMG?", a: "https://we.umg.edu.pl/MATLAB" },
+
+      // W2
+      { q: "Czym różni się Script od LiveScript?", a: "Script (.m) – wyniki w Command Window. LiveScript (.mlx) – wyniki obok kodu + formatowanie WYSIWYG." },
+      { q: "Do czego służy średnik ; na końcu instrukcji?", a: "Ukrywa wynik – nie wypisuje go w Command Window." },
+      { q: "Do czego służy przecinek , w jednej linii kodu?", a: "Pozwala oddzielić kilka komend wykonywanych w tej samej linii." },
+      { q: "Jak w notacji naukowej zapisać liczbę 0.001?", a: "1e-3" },
+      { q: "Jak w notacji naukowej zapisać 2 500 000?", a: "2.5e6" },
+      { q: "Jak zapisać 47 nF w notacji naukowej (w faradach)?", a: "47e-9 lub 4.7e-8" },
+      { q: "Jakie są operatory elementowego mnożenia i dzielenia?", a: ".* oraz ./" },
+      { q: "Jak zacząć i skończyć komentarz wieloliniowy?", a: "%{ na początku bloku i %} na końcu." },
+      { q: "Jak oznaczyć sekcję w skrypcie MATLAB?", a: "%% Tytuł sekcji" },
+      { q: "Jaki jest domyślny typ liczbowy w MATLAB?", a: "double (64 bity = 8 bajtów)." },
+      { q: "Które z nazw są niepoprawne: A20_1, 2a, pi, b#3?", a: "2a (zaczyna się od cyfry) oraz b#3 (niedozwolony znak #)." },
+      { q: "Co robi skrót klawiszowy Ctrl+Enter w edytorze?", a: "Uruchamia bieżącą sekcję (między znacznikami %%)." },
+      { q: "Jak przeliczyć 1.68 μΩ·cm na Ω·m?", a: "1.68 × 1e-6 × 1e-2 = 1.68e-8 Ω·m" },
+
+      // W3
+      { q: "Co to jest skalar w MATLAB?", a: "Tablica o rozmiarze 1×1 – pojedyncza wartość." },
+      { q: "Co to jest wektor?", a: "Tablica o rozmiarze 1×N (wierszowy) lub N×1 (kolumnowy)." },
+      { q: "Od której liczby zaczynają się indeksy w MATLAB?", a: "Od 1 (w przeciwieństwie do wielu innych języków, gdzie od 0)." },
+      { q: "Jak utworzyć wektor od 0 do 5 z krokiem 1?", a: "A = 0:5" },
+      { q: "Jak utworzyć wektor od 0 do 20 z krokiem 0.5?", a: "A = 0:0.5:20" },
+      { q: "Do czego służy funkcja linspace?", a: "Tworzy wektor o zadanej liczbie elementów równo rozłożonych między dwoma wartościami. np. linspace(0, 2*pi, 50)" },
+      { q: "Jakie funkcje tworzą specjalne macierze?", a: "zeros, ones, eye (jednostkowa), rand, randn, NaN" },
+      { q: "Jak usunąć element o indeksie 3 z wektora A?", a: "A(3) = []" },
+      { q: "Co robi wyrażenie A(A > 50)?", a: "Zwraca tylko te elementy macierzy A, które są większe od 50 (indeksowanie logiczne)." },
+      { q: "Co zwraca A(end)?", a: "Ostatni element wektora lub macierzy." },
+      { q: "Czy skalar jest jednocześnie wektorem i macierzą?", a: "Tak. Skalar spełnia definicję skalara, wektora i macierzy." },
+      { q: "Jak wyciągnąć elementy o indeksach 1, 3 i 5?", a: "A([1 3 5])" },
+      { q: "Jak sprawdzić, czy zmienna jest skalarem / wektorem / macierzą?", a: "isscalar(A), isvector(A), ismatrix(A)" },
+
+      // W4
+      { q: "Czym różni się operator * od .* ?", a: "* to mnożenie macierzowe (wiersz×kolumna), .* to mnożenie odpowiadających sobie elementów." },
+      { q: "Jakie są elementowe odpowiedniki potęgowania i dzielenia?", a: ".^ oraz ./ i .\\" },
+      { q: "Czym różni się A' od A.' ?", a: "A' – transponowanie ze sprzężeniem zespolonym. A.' – zwykłe transponowanie." },
+      { q: "Jak stworzyć macierz jednostkową 5×5?", a: "eye(5)" },
+      { q: "Jak stworzyć macierz 3×4 wypełnioną zerami?", a: "zeros(3,4)" },
+      { q: "Jak stworzyć macierz losową 200×60 z wartościami od 0 do 2?", a: "rand(200,60)*2" },
+      { q: "Jak zamienić wektor wierszowy na kolumnowy?", a: "A = A' lub A = A.'" },
+
+      // W5
+      { q: "Jaka funkcja rysuje podstawowy wykres liniowy?", a: "plot(x, y)" },
+      { q: "Jak dodać opis osi X, Y i tytuł wykresu?", a: "xlabel('...'), ylabel('...'), title('...')" },
+      { q: "Do czego służy hold on?", a: "Pozwala rysować kolejne serie danych na tym samym wykresie bez kasowania poprzednich." },
+      { q: "Do czego służy subplot?", a: "Tworzy siatkę wielu wykresów w jednym oknie figure. np. subplot(2,2,1)" },
+      { q: "Jak otworzyć nowe okno na wykres?", a: "figure" },
+      { q: "Jakie funkcje służą do rysowania punktów, słupków i histogramu?", a: "scatter, bar, histogram" },
+
+      // W6
+      { q: "Czym różni się && od & ?", a: "&& działa na skalarach i ma short-circuit (nie liczy drugiego argumentu jeśli nie trzeba). & działa elementowo na całych tablicach." },
+      { q: "Jakie są operatory porównania w MATLAB?", a: "> >= < <= == ~=" },
+      { q: "Jaki operator oznacza „różne od”?", a: "~=" },
+      { q: "Jak wygląda podstawowa struktura if-elseif-else?", a: "if warunek\n  ...\nelseif inny\n  ...\nelse\n  ...\nend" },
+      { q: "Jak napisać pętlę for od 1 do 10?", a: "for i = 1:10\n  % kod\nend" },
+      { q: "Do czego służą break i continue?", a: "break – natychmiast wychodzi z pętli. continue – pomija resztę iteracji i idzie do następnej." },
+      { q: "Jak wygląda pętla while?", a: "while warunek\n  % kod\nend" },
+
+      // W7
+      { q: "Co to jest debugowanie?", a: "Proces wyszukiwania i usuwania błędów (bugów) w kodzie." },
+      { q: "Co to jest breakpoint?", a: "Punkt przerwania – miejsce, w którym debugger zatrzymuje wykonywanie programu." },
+      { q: "Jak w MATLAB przerwać działający program?", a: "CTRL + C" },
+      { q: "Jakie główne przyciski ma debugger?", a: "Step, Step In, Step Out, Continue, Run to here." },
+      { q: "Co to jest warunkowy breakpoint?", a: "Breakpoint, który zatrzymuje program tylko wtedy, gdy spełniony jest określony warunek logiczny." },
+      { q: "Jak podejrzeć wartość zmiennej bez zmiany kodu?", a: "Kliknąć zmienną w oknie Workspace lub wpisać jej nazwę w Command Window." },
+      { q: "Do czego służy przycisk Step In?", a: "Wchodzi do wnętrza wywoływanej funkcji podczas debugowania." }
+    ];
+
+    // ==================== LOGIKA FISZEK + SWIPE ====================
+    let cards = [...allCards];
+    let currentIndex = 0;
+    let known = new Set(JSON.parse(localStorage.getItem('to_knownCards_v2') || '[]'));
+    let showOnlyUnknown = false;
+
+    const cardEl = document.getElementById('flashcard');
+    let startX = 0, currentX = 0, isDragging = false;
+
+    function saveKnown() {
+      localStorage.setItem('to_knownCards_v2', JSON.stringify([...known]));
+    }
+    function getOriginalIndex(card) {
+      return allCards.findIndex(c => c.q === card.q);
+    }
+    function getVisibleCards() {
+      if (showOnlyUnknown) return cards.filter(c => !known.has(getOriginalIndex(c)));
+      return cards;
+    }
+    function updateStats() {
+      const visible = getVisibleCards();
+      const total = allCards.length;
+      const knownCount = known.size;
+      document.getElementById('stats').innerHTML =
+        `Karta <strong>${currentIndex + 1}</strong> / ${visible.length} &nbsp;•&nbsp; 
+         Umiem: <strong style="color:#16a34a">${knownCount}</strong> &nbsp;•&nbsp; 
+         Nie umiem: <strong style="color:#dc2626">${total - knownCount}</strong>`;
+      document.getElementById('progressFill').style.width =
+        (visible.length ? ((currentIndex + 1) / visible.length * 100) : 0) + '%';
+    }
+    function updateStatusButtons() {
+      const visible = getVisibleCards();
+      if (!visible.length) { document.getElementById('statusInfo').textContent = ''; return; }
+      const idx = getOriginalIndex(visible[currentIndex]);
+      document.getElementById('statusInfo').textContent = known.has(idx)
+        ? 'Status: Umiem ✓ (możesz zmienić)'
+        : 'Status: Nie umiem';
+    }
+    function showCard() {
+      const visible = getVisibleCards();
+      cardEl.classList.remove('fly-left', 'fly-right', 'flipped', 'dragging');
+      cardEl.style.transform = '';
+      document.getElementById('overlayGreen').style.opacity = 0;
+      document.getElementById('overlayRed').style.opacity = 0;
+
+      if (!visible.length) {
+        document.getElementById('cardQuestion').textContent = 'Brak fiszek 🎉';
+        document.getElementById('cardAnswer').textContent = 'Wszystkie oznaczone jako znane!';
+        updateStats(); return;
+      }
+      if (currentIndex >= visible.length) currentIndex = 0;
+      const card = visible[currentIndex];
+      document.getElementById('cardQuestion').textContent = card.q;
+      document.getElementById('cardAnswer').textContent = card.a;
+      updateStats();
+      updateStatusButtons();
+    }
+    function flipCard() {
+      if (isDragging) return;
+      cardEl.classList.toggle('flipped');
+    }
+    function nextCard() {
+      const visible = getVisibleCards();
+      if (!visible.length) return;
+      currentIndex = (currentIndex + 1) % visible.length;
+      showCard();
+    }
+    function prevCard() {
+      const visible = getVisibleCards();
+      if (!visible.length) return;
+      currentIndex = (currentIndex - 1 + visible.length) % visible.length;
+      showCard();
+    }
+    function markKnown() {
+      const visible = getVisibleCards();
+      if (!visible.length) return;
+      known.add(getOriginalIndex(visible[currentIndex]));
+      saveKnown();
+      cardEl.classList.add('fly-right');
+      setTimeout(() => {
+        if (showOnlyUnknown) {
+          if (currentIndex >= getVisibleCards().length) currentIndex = Math.max(0, getVisibleCards().length - 1);
+          showCard();
+        } else nextCard();
+      }, 380);
+    }
+    function markUnknown() {
+      const visible = getVisibleCards();
+      if (!visible.length) return;
+      known.delete(getOriginalIndex(visible[currentIndex]));
+      saveKnown();
+      cardEl.classList.add('fly-left');
+      setTimeout(() => nextCard(), 380);
+    }
+    function shuffleCards() {
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+      currentIndex = 0; showCard();
+    }
+    function resetProgress() {
+      if (confirm('Zresetować postęp?')) {
+        known.clear(); saveKnown(); currentIndex = 0; showCard();
+      }
+    }
+    function toggleOnlyUnknown() {
+      showOnlyUnknown = !showOnlyUnknown;
+      document.getElementById('btnOnlyUnknown').textContent =
+        showOnlyUnknown ? 'Pokaż wszystkie' : 'Pokaż tylko nieznane';
+      currentIndex = 0; showCard();
+    }
+
+    // SWIPE
+    function onStart(e) {
+      if (cardEl.classList.contains('flipped')) return;
+      isDragging = true;
+      startX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+      currentX = startX;
+      cardEl.classList.add('dragging');
+    }
+    function onMove(e) {
+      if (!isDragging) return;
+      currentX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+      const dx = currentX - startX;
+      const rot = dx * 0.08;
+      cardEl.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
+      const abs = Math.abs(dx);
+      if (dx > 30) {
+        document.getElementById('overlayGreen').style.opacity = Math.min(abs / 120, 1);
+        document.getElementById('overlayRed').style.opacity = 0;
+      } else if (dx < -30) {
+        document.getElementById('overlayRed').style.opacity = Math.min(abs / 120, 1);
+        document.getElementById('overlayGreen').style.opacity = 0;
+      } else {
+        document.getElementById('overlayGreen').style.opacity = 0;
+        document.getElementById('overlayRed').style.opacity = 0;
+      }
+    }
+    function onEnd() {
+      if (!isDragging) return;
+      isDragging = false;
+      cardEl.classList.remove('dragging');
+      const dx = currentX - startX;
+      if (dx > 100) {
+        markKnown();
+      } else if (dx < -100) {
+        markUnknown();
+      } else {
+        cardEl.style.transform = '';
+        document.getElementById('overlayGreen').style.opacity = 0;
+        document.getElementById('overlayRed').style.opacity = 0;
+      }
+    }
+
+    cardEl.addEventListener('mousedown', onStart);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onEnd);
+    cardEl.addEventListener('touchstart', onStart, {passive: true});
+    cardEl.addEventListener('touchmove', onMove, {passive: true});
+    cardEl.addEventListener('touchend', onEnd);
+    cardEl.addEventListener('click', (e) => {
+      if (Math.abs(currentX - startX) < 8) flipCard();
+    });
+
+    // ==================== TEST ====================
+    function makeQuizQuestions() {
+      const shuffled = [...allCards].sort(() => Math.random() - 0.5);
+      return shuffled.slice(0, 30).map(card => {
+        const wrongs = allCards.filter(c => c.a !== card.a)
+          .sort(() => Math.random() - 0.5).slice(0, 3).map(c => c.a);
+        const options = [card.a, ...wrongs].sort(() => Math.random() - 0.5);
+        return { question: card.q, options, correct: card.a };
+      });
+    }
+    let quizQuestions = [], quizIndex = 0, quizScore = 0, quizAnswered = false, selectedOption = null;
+
+    function startQuiz() {
+      quizQuestions = makeQuizQuestions();
+      quizIndex = 0; quizScore = 0; quizAnswered = false; selectedOption = null;
+      showQuizQuestion();
+    }
+    function showQuizQuestion() {
+      if (quizIndex >= quizQuestions.length) {
+        document.getElementById('quizQuestionText').textContent =
+          `Koniec! Wynik: ${quizScore} / ${quizQuestions.length}`;
+        document.getElementById('quizOptions').innerHTML = '';
+        document.getElementById('quizFeedback').textContent = '';
+        document.getElementById('btnCheckQuiz').style.display = 'none';
+        document.getElementById('btnNextQuiz').style.display = 'none';
+        document.getElementById('quizScore').textContent = quizScore;
+        document.getElementById('quizTotal').textContent = quizQuestions.length;
+        return;
+      }
+      const q = quizQuestions[quizIndex];
+      document.getElementById('quizQuestionText').textContent = q.question;
+      document.getElementById('quizNum').textContent = quizIndex + 1;
+      document.getElementById('quizTotal').textContent = quizQuestions.length;
+      document.getElementById('quizScore').textContent = quizScore;
+      document.getElementById('quizFeedback').textContent = '';
+      document.getElementById('quizFeedback').className = 'quiz-feedback';
+      document.getElementById('btnCheckQuiz').style.display = 'inline-block';
+      document.getElementById('btnNextQuiz').style.display = 'none';
+      quizAnswered = false; selectedOption = null;
+
+      const opts = document.getElementById('quizOptions');
+      opts.innerHTML = '';
+      ['A','B','C','D'].forEach((letter, i) => {
+        const div = document.createElement('div');
+        div.className = 'quiz-option';
+        div.textContent = letter + ')  ' + q.options[i];
+        div.onclick = () => {
+          if (quizAnswered) return;
+          document.querySelectorAll('.quiz-option').forEach(o => o.classList.remove('selected'));
+          div.classList.add('selected');
+          selectedOption = q.options[i];
+        };
+        opts.appendChild(div);
+      });
+    }
+    function checkQuizAnswer() {
+      if (quizAnswered || selectedOption === null) {
+        if (selectedOption === null) {
+          document.getElementById('quizFeedback').textContent = 'Wybierz odpowiedź!';
+          document.getElementById('quizFeedback').className = 'quiz-feedback wrong';
+        }
+        return;
+      }
+      quizAnswered = true;
+      const q = quizQuestions[quizIndex];
+      document.querySelectorAll('.quiz-option').forEach(o => {
+        const text = o.textContent.substring(3).trim();
+        if (text === q.correct) o.classList.add('correct');
+        else if (o.classList.contains('selected')) o.classList.add('wrong');
+      });
+      if (selectedOption === q.correct) {
+        quizScore++;
+        document.getElementById('quizFeedback').textContent = '✓ Poprawnie!';
+        document.getElementById('quizFeedback').className = 'quiz-feedback correct';
+      } else {
+        document.getElementById('quizFeedback').textContent = '✗ Źle. Poprawna odpowiedź na zielono.';
+        document.getElementById('quizFeedback').className = 'quiz-feedback wrong';
+      }
+      document.getElementById('quizScore').textContent = quizScore;
+      document.getElementById('btnCheckQuiz').style.display = 'none';
+      document.getElementById('btnNextQuiz').style.display = 'inline-block';
+    }
+    function nextQuizQuestion() { quizIndex++; showQuizQuestion(); }
+    function restartQuiz() { startQuiz(); }
+
+    // ==================== ĆWICZENIA NOTACJA ====================
+    const practicePool = [
+      { display: '2 500 000', answer: ['2.5e6', '2.50e6', '25e5'] },
+      { display: '0.00032', answer: ['3.2e-4', '32e-5', '0.32e-3'] },
+      { display: '45 000', answer: ['4.5e4', '45e3'] },
+      { display: '0.00000005', answer: ['5e-8', '0.5e-7'] },
+      { display: '780 500 000', answer: ['7.805e8', '780.5e6'] },
+      { display: '1.68 μΩ  (w Ω)', answer: ['1.68e-6'] },
+      { display: '2.4 GHz  (w Hz)', answer: ['2.4e9'] },
+      { display: '47 nF  (w F)', answer: ['4.7e-8', '47e-9'] },
+      { display: '125 MW  (w W)', answer: ['1.25e8', '125e6'] },
+      { display: '15 μs  (w s)', answer: ['1.5e-5', '15e-6'] },
+      { display: '3.5 mA  (w A)', answer: ['3.5e-3'] },
+      { display: '0.0032', answer: ['3.2e-3'] },
+      { display: '1 200 000', answer: ['1.2e6'] },
+      { display: '0.000 000 32', answer: ['3.2e-7'] },
+      { display: '6.3 kΩ  (w Ω)', answer: ['6.3e3'] },
+    ];
+    let practiceScore = 0, practiceStreak = 0, currentPractice = null;
+
+    function normalizeSci(str) {
+      return str.toLowerCase().replace(/\s/g, '').replace(',', '.');
+    }
+    function newPractice() {
+      currentPractice = practicePool[Math.floor(Math.random() * practicePool.length)];
+      document.getElementById('practiceNumber').textContent = currentPractice.display;
+      document.getElementById('practiceAnswer').value = '';
+      document.getElementById('practiceFeedback').textContent = '';
+      document.getElementById('practiceFeedback').className = 'practice-feedback';
+    }
+    function checkPractice() {
+      if (!currentPractice) return;
+      const user = normalizeSci(document.getElementById('practiceAnswer').value);
+      const ok = currentPractice.answer.some(a => normalizeSci(a) === user);
+      const fb = document.getElementById('practiceFeedback');
+      if (ok) {
+        practiceScore += 10 + practiceStreak * 2;
+        practiceStreak++;
+        fb.textContent = '✓ Dobrze!';
+        fb.className = 'practice-feedback ok';
+      } else {
+        practiceStreak = 0;
+        fb.textContent = '✗ Źle. Poprawnie np.: ' + currentPractice.answer[0];
+        fb.className = 'practice-feedback bad';
+      }
+      document.getElementById('practiceScore').textContent = practiceScore;
+      document.getElementById('practiceStreak').textContent = practiceStreak;
+    }
+
+    // ==================== NAV ====================
+    function showSection(name) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('section-' + name).classList.add('active');
+      document.getElementById('btn-' + name).classList.add('active');
+      if (name === 'test' && quizQuestions.length === 0) startQuiz();
+      if (name === 'practice' && !currentPractice) newPractice();
+    }
+
+    document.addEventListener('keydown', e => {
+      if (document.getElementById('section-fiszki').classList.contains('active')) {
+        if (e.key === 'ArrowRight') { e.preventDefault(); markKnown(); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); markUnknown(); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipCard(); }
+      }
+      if (document.getElementById('section-practice').classList.contains('active') && e.key === 'Enter') {
+        e.preventDefault(); checkPractice();
+      }
+    });
+
+    showCard();
+  </script>
+</body>
+</html>
